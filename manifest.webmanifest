@@ -1,0 +1,16 @@
+{
+  "name": "Bugün ne giysem",
+  "short_name": "Ne giysem",
+  "description": "Hava durumuna ve döngü takvimine göre kombin öneren kişisel dolap.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1fb",
+  "theme_color": "#cfe8fb",
+  "icons": [
+    {"src": "ikon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
