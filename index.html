@@ -84,7 +84,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}
 .ksatir{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .mini-k{display:flex;gap:4px;flex:1;overflow-x:auto}
 .mini-k span{flex:none;width:46px;height:46px;border-radius:10px;background:var(--soft);display:grid;place-items:center;overflow:hidden}
-.mini-k img{width:100%;height:100%;object-fit:cover}.mini-k svg{width:80%;height:80%}
+.mini-k img{width:100%;height:100%;object-fit:contain;background:#fff}.mini-k svg{width:80%;height:80%}
 .prog{display:flex;flex-direction:column;gap:10px}
 .prog .satir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:16px;padding:10px}
 .prog .satir .tam{grid-column:1/-1}
@@ -131,6 +131,19 @@ dialog::backdrop{background:rgba(20,10,35,.5)}
 @keyframes d{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 a{color:var(--acc)}
+.inc{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.inc img{width:88px;height:88px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.inc .sag{display:flex;flex-direction:column;gap:6px}
+.inc .secim button{min-height:34px;font-size:.85rem;padding:4px 10px}
+.inc.cikti{opacity:.45}
+.inc select{min-height:38px;padding:4px 8px}
+.esle{display:flex;gap:8px;align-items:center;font-size:.9rem}
+.esle img,.esle svg{width:40px;height:40px;border-radius:8px;flex:none}
+.kfoto{width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--soft)}
+details.elle summary{cursor:pointer;color:var(--mute);font-weight:700;padding:6px 0}
+details.elle[open]{display:flex;flex-direction:column;gap:8px}
+.inc-alt{position:sticky;bottom:-16px;background:var(--card);padding:10px 0;z-index:1}
+.gecmis-foto{width:46px;height:62px;border-radius:10px;object-fit:cover;flex:none}
 </style>
 </head>
 <body>
@@ -174,7 +187,7 @@ $('#msg-u').onclick=()=>{const g=geriAl;geriAl=null;$('#msg').hidden=true;if(g)g
 let D={},K={},G={},H={},P=[];
 let ayar={ev:'',program:[],yol:90,koor:{},dongu:{len:7,cycle:28}};
 let view='bugun',gunSec=new Date().getHours()>=17?'yarin':'bugun',filtre='hepsi',ayGor=null;
-let toplu=null,topluSonuc='',tur=0,kilit=new Set(),havaYukleniyor=false,manuel=null,cheerI=0;
+let analiz=null,analizSonuc='',toplu=null,topluSonuc='',tur=0,kilit=new Set(),havaYukleniyor=false,manuel=null,cheerI=0;
 const hedefGun=()=>gunSec==='yarin'?add(today(),1):today();
 const LS='neGiysem';
 function kaydet(){try{localStorage.setItem(LS,JSON.stringify({D,K,G,H,P,ayar}))}catch(e){toast('Kaydedilemedi: telefonda yer kalmamış olabilir.')}}
@@ -190,7 +203,7 @@ function islem(mod,f){return new Promise((ok,no)=>{const t=idb.transaction('foto
 async function fotoKoy(blob,id){id=id||'f'+yeniId();await islem('readwrite',s=>s.put(blob,id));if(URLS.has(id))URL.revokeObjectURL(URLS.get(id));URLS.set(id,URL.createObjectURL(blob));return id}
 async function fotoSil(id){if(!id||!idb)return;try{await islem('readwrite',s=>s.delete(id))}catch(e){}const u=URLS.get(id);if(u)URL.revokeObjectURL(u);URLS.delete(id)}
 async function fotoAl(id){return idb?islem('readonly',s=>s.get(id)):null}
-async function fotolariAc(){for(const x of Object.values(D)){if(!x.foto||URLS.has(x.foto))continue;try{const b=await fotoAl(x.foto);if(b)URLS.set(x.foto,URL.createObjectURL(b))}catch(e){}}}
+async function fotolariAc(){for(const x of [...Object.values(D),...Object.values(G),...Object.values(K)]){if(!x.foto||URLS.has(x.foto))continue;try{const b=await fotoAl(x.foto);if(b)URLS.set(x.foto,URL.createObjectURL(b))}catch(e){}}}
 
 /* ---------- çizimler ---------- */
 const SIL={
@@ -384,35 +397,38 @@ V.bugun=()=>{
  if(dolapBos)return ust+alt+'</section>'+bosDolap();
  alt+=`<div class="kombin">${k.parcalar.map(x=>parcaKart(x,true)).join('')}${k.eksik.map(e=>`<button class="parca bos" data-act="ekle" data-kat="${e}"><span class="kat">${KAT[e]}</span><strong>Dolabına ${KAT[e].toLowerCase()} ekle</strong></button>`).join('')}</div>
  <div class="mute">Beğendiğin parçaya dokun, sabit kalsın; “Başka kombin” diğerlerini değiştirir.</div>
- <div class="butonlar"><button data-act="baska">Başka kombin</button><button data-act="kaydet">Kombini kaydet</button><button class="primary" data-act="giydim">${giyildi?'Giydim olarak güncelle':'Bugün bunu giyiyorum'}</button></div>`;
+ <div class="butonlar"><button data-act="baska">Başka kombin</button><button data-act="kaydet">Kombini kaydet</button><button class="primary" data-act="giydim">${giyildi?'Giydim olarak güncelle':'Bugün bunu giyiyorum'}</button>${kfotoDugme('Giydiğimi fotoğrafla',false,d,false)}</div>${analizKutu()}`;
  if(giyildi)alt+=`<div class="mute">${tarih(d)} için kaydettiğin: ${giyildi.parcalar.map(id=>D[id]?esc(D[id].ad):'').filter(Boolean).join(', ')}</div>`;
  alt+='</section>';
  const fav=Object.entries(K).filter(([,x])=>uygunMu(x,k.T,d)).slice(0,4);
  if(fav.length)alt+=`<section class="card"><h2>Bu havaya uyan kayıtlı kombinlerin</h2>${fav.map(kombinSatir).join('')}</section>`;
  return ust+alt;
 };
-function bosDolap(){return `<section class="card"><h2>Dolabını kuralım</h2><div class="mute">Kıyafetlerini eklersen her sabah senin parçalarından kombin kurarım. En hızlısı hazır listeden dokunmak ya da albümden fotoğraf seçmek.</div><button class="primary" data-act="hazir">Hazır listeden hızlı ekle</button><button data-act="go" data-v="dolap">Fotoğraflarla ekle</button></section>`}
+function bosDolap(){return `<section class="card"><h2>Dolabını kuralım</h2><div class="mute">Üzerindeki kıyafetlerin göründüğü fotoğrafları seç; alt, üst, içteki kazak, dış giyim ve ayakkabıyı kendim ayırıp dolabına eklerim. Sonra her sabah senin parçalarından kombin kurarım.</div>${kfotoDugme('Kombin fotoğraflarını seç',true,'',true)}${analizKutu()}</section>`}
 function uygunMu(x,T,d){const p=(x.parcalar||[]).map(id=>D[id]).filter(Boolean);if(!p.length)return false;
  if(d&&koyu(d)&&p.some(y=>(y.kat==='alt'||y.kat==='elbise')&&!KOYU.has(y.renk)))return false;
  const dis=p.find(y=>y.kat==='dis'),ust=p.find(y=>y.kat==='ust'||y.kat==='elbise');
  if(T<10&&(!dis||dis.sicak<2))return false;if(T>=21&&dis&&dis.sicak>=2)return false;if(T>=20&&ust&&ust.sicak===3)return false;return true}
 function kombinSatir([id,x]){const p=(x.parcalar||[]).map(i=>D[i]&&{id:i,...D[i]}).filter(Boolean);
- return `<div class="ksatir"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><strong>${esc(x.ad||'Kombin')}</strong><div class="mini-k">${p.map(y=>`<span title="${esc(y.ad)}">${gorsel(y)}</span>`).join('')}</div></div><button class="mini" data-act="kombinsec" data-id="${esc(id)}">Bugün bunu</button><button class="mini" data-act="kombinsil" data-id="${esc(id)}" aria-label="Kombini sil">Sil</button></div>`}
+ return `<div class="ksatir">${x.foto&&URLS.get(x.foto)?`<img class="gecmis-foto" src="${URLS.get(x.foto)}" alt="">`:''}<div style="flex:1;display:flex;flex-direction:column;gap:4px"><strong>${esc(x.ad||'Kombin')}</strong><div class="mini-k">${p.map(y=>`<span title="${esc(y.ad)}">${gorsel(y)}</span>`).join('')}</div></div><button class="mini" data-act="kombinsec" data-id="${esc(id)}">Bugün bunu</button><button class="mini" data-act="kombinsil" data-id="${esc(id)}" aria-label="Kombini sil">Sil</button></div>`}
 V.dolap=()=>{
  const kontrolSay=Object.values(D).filter(x=>x.kontrol).length;
  const L=Object.entries(D).map(([id,x])=>({id,...x})).filter(x=>filtre==='hepsi'||(filtre==='kontrol'?x.kontrol:x.kat===filtre)).sort((a,b)=>Object.keys(KAT).indexOf(a.kat)-Object.keys(KAT).indexOf(b.kat)||a.ad.localeCompare(b.ad,'tr'));
  const chips=[['hepsi','Hepsi'],...(kontrolSay?[['kontrol','Kontrol et ('+kontrolSay+')']]:[]),...Object.entries(KAT)];
  return `<section class="card"><div class="row between"><h1>Dolabım</h1><span class="mute">${Object.keys(D).length} parça</span></div>
- <label class="btn primary" style="flex-direction:row">Albümden toplu fotoğraf ekle<input type="file" id="toplu" accept="image/*" multiple hidden ${toplu?'disabled':''}></label>
- <div class="mute">İstediğin kadar seçebilirsin; 30–40'lık gruplar daha hızlı olur. Rengi fotoğraftan tahmin ederim, türünü sonra “Kontrol et” bölümünden dokunup seçersin.</div>
- ${toplu?`<div class="oneri row between"><span><span class="spin"></span> ${toplu.i}/${toplu.n} fotoğraf ekleniyor…${toplu.hata?` (${toplu.hata} eklenemedi)`:''}<br><span class="mute">Bitene kadar bu ekranı açık tut.</span></span><button class="mini" data-act="topludur" ${toplu.dur?'disabled':''}>${toplu.dur?'Duruyor…':'Durdur'}</button></div>`:topluSonuc?`<div class="oneri">${esc(topluSonuc)}</div>`:''}
- <div class="row"><button data-act="ekle" data-kat="${KAT[filtre]?filtre:'ust'}">+ Tek parça ekle</button><button data-act="hazir">Hazır listeden ekle</button></div>
+ ${kfotoDugme('Kombin fotoğrafı ekle',true,'',true)}
+ <div class="mute">Üzerindeki kıyafetlerin göründüğü bir fotoğraf çek ya da albümden seç. Üstü, altı, içteki kazağı, dış giyimi ve ayakkabıyı kendim ayırıp dolabına eklerim; o günü de giydiklerine yazarım. Birden çok fotoğraf seçersen hepsini sırayla işlerim.</div>
+ ${analizKutu()}
+ <details class="elle"${toplu?' open':''}><summary>Elle ekle</summary>
+ <div class="row"><button data-act="ekle" data-kat="${KAT[filtre]?filtre:'ust'}">Tek parça ekle</button><button data-act="hazir">Hazır listeden ekle</button></div>
+ <label class="btn" style="flex-direction:row">Tek tek parça fotoğrafları ekle<input type="file" id="toplu" accept="image/*" multiple hidden ${toplu?'disabled':''}></label>
+ ${toplu?`<div class="oneri row between"><span><span class="spin"></span> ${toplu.i}/${toplu.n} fotoğraf ekleniyor…${toplu.hata?` (${toplu.hata} eklenemedi)`:''}<br><span class="mute">Bitene kadar bu ekranı açık tut.</span></span><button class="mini" data-act="topludur" ${toplu.dur?'disabled':''}>${toplu.dur?'Duruyor…':'Durdur'}</button></div>`:topluSonuc?`<div class="oneri">${esc(topluSonuc)}</div>`:''}</details>
  <div class="chips">${chips.map(([v,t])=>`<button data-act="filtre" data-v="${v}" aria-pressed="${filtre===v}">${esc(t)}</button>`).join('')}</div>
- ${L.length?`<div class="dolap">${L.map(x=>parcaKart(x,false)).join('')}</div>`:`<div class="mute">${Object.keys(D).length?'Bu bölümde parça yok.':'Dolabın boş. Hazır listeden ya da albümden başlayabilirsin.'}</div>`}</section>`};
+ ${L.length?`<div class="dolap">${L.map(x=>parcaKart(x,false)).join('')}</div>`:`<div class="mute">${Object.keys(D).length?'Bu bölümde parça yok.':'Dolabın boş. Bir kombin fotoğrafıyla başla, parçaları ben ayırırım.'}</div>`}</section>`};
 V.kombin=()=>{const L=Object.entries(K).sort((a,b)=>(b[1].zaman||0)-(a[1].zaman||0));
  const gecmis=Object.entries(G).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10);
  return `<section class="card"><h1>Kombinlerim</h1>${L.length?L.map(kombinSatir).join(''):'<div class="mute">Beğendiğin kombini Bugün ekranında “Kombini kaydet” ile buraya ekleyebilirsin.</div>'}</section>
- <section class="card"><h2>Son giydiklerin</h2><div class="mute">Aynı parçaları üst üste önermemek için bunlara bakıyorum.</div>${gecmis.length?gecmis.map(([g,x])=>{const p=(x.parcalar||[]).map(i=>D[i]&&{id:i,...D[i]}).filter(Boolean);return `<div class="ksatir"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><strong>${tarih(g)}</strong><div class="mini-k">${p.map(y=>`<span title="${esc(y.ad)}">${gorsel(y)}</span>`).join('')}</div></div><button class="mini" data-act="gecmissil" data-id="${esc(g)}">Sil</button></div>`}).join(''):'<div class="mute">Henüz kayıt yok.</div>'}</section>`};
+ <section class="card"><h2>Son giydiklerin</h2><div class="mute">Aynı parçaları üst üste önermemek için bunlara bakıyorum. Yeni bir gün eklemek için Dolabım'dan kombin fotoğrafı ekle.</div>${gecmis.length?gecmis.map(([g,x])=>{const p=(x.parcalar||[]).map(i=>D[i]&&{id:i,...D[i]}).filter(Boolean);return `<div class="ksatir">${x.foto&&URLS.get(x.foto)?`<img class="gecmis-foto" src="${URLS.get(x.foto)}" alt="">`:''}<div style="flex:1;display:flex;flex-direction:column;gap:4px"><strong>${tarih(g)}</strong><div class="mini-k">${p.map(y=>`<span title="${esc(y.ad)}">${gorsel(y)}</span>`).join('')}</div></div><button class="mini" data-act="gecmissil" data-id="${esc(g)}">Sil</button></div>`}).join(''):'<div class="mute">Henüz kayıt yok.</div>'}</section>`};
 V.dongu=()=>{
  const s=sirali(),c=ortDongu().v,L=ortSure().v,t=today(),R=128,nx=tahminler(1)[0],gec=!!(nx&&nx.gec),cur=suanki(),inf=gunDurum(t);
  let taban=s.length?s[s.length-1].start:null;if(taban&&!gec&&fark(taban,t)>=c)taban=nx?add(nx.start,-c):taban;
@@ -489,7 +505,7 @@ function parcaForm(id,kat){
    if(!s.ad.trim())s.ad=renk(s.renk)[1]+' '+KAT[s.kat].toLowerCase();
    let foto=x.foto||null;
    try{if(fotoBlob){foto=await fotoKoy(fotoBlob);if(x.foto)await fotoSil(x.foto)}else if(fotoKaldir&&x.foto){await fotoSil(x.foto);foto=null}}catch(er){toast('Fotoğraf saklanamadı; fotoğrafsız kaydediyorum.')}
-   const veri={ad:s.ad.trim().slice(0,40),kat:s.kat,renk:s.renk,sicak:s.sicak,stil:s.stil.length?s.stil:['gunluk'],yagmur:!!s.yagmur&&['dis','ayak','aks'].includes(s.kat),foto,zaman:x.zaman||Date.now(),kontrol:false};
+   const veri={...(id&&D[id]?D[id]:{}),ad:s.ad.trim().slice(0,40),kat:s.kat,renk:s.renk,sicak:s.sicak,stil:s.stil.length?s.stil:['gunluk'],yagmur:!!s.yagmur&&['dis','ayak','aks'].includes(s.kat),foto,zaman:x.zaman||Date.now(),kontrol:false};
    $('#dlg').close();yaz('dolap',id||yeniId(),veri);toast(id?'Güncellendi':'Dolaba eklendi')}
  };
 }
@@ -522,6 +538,126 @@ async function topluEkle(files){
  const {ok,hata,n}=toplu,kalan=n-ok-hata;toplu=null;filtre=ok?'kontrol':'hepsi';
  topluSonuc=`${ok} fotoğraf dolaba eklendi.`+(hata?` ${hata} fotoğraf açılamadı.`:'')+(kalan>0?` ${kalan} fotoğrafa sıra gelmedi; onları yeniden seçebilirsin.`:'')+(ok?' Şimdi her birine dokunup türünü ve kalınlığını seç.':'');
  render();
+}
+/* ---------- kombin fotoğrafından parçalar (model telefonda çalışır) ---------- */
+let AZ=null;const VEK=new Map();
+const MODEL_MB=95;
+function analizKutu(){
+ if(analiz)return `<div class="oneri row between"><span><span class="spin"></span> ${esc(analiz.durum)}${analiz.n>1?`<br>${analiz.i}/${analiz.n} fotoğraf${analiz.eklenen?` · ${analiz.eklenen} yeni parça`:''}`:''}<br><span class="mute">Bitene kadar bu ekranı açık tut.</span></span>${analiz.n>1?`<button class="mini" data-act="analizdur" ${analiz.dur?'disabled':''}>${analiz.dur?'Duruyor…':'Durdur'}</button>`:''}</div>`;
+ return analizSonuc?`<div class="oneri">${esc(analizSonuc)}</div>`:''}
+function kfotoDugme(metin,birincil,gun,coklu){return `<label class="btn${birincil?' primary':''}" style="flex-direction:row">${esc(metin)}<input type="file" accept="image/*" data-kfoto ${gun?`data-gun="${esc(gun)}"`:''} ${coklu?'multiple':''} hidden ${analiz?'disabled':''}></label>`}
+function vek(id){const x=D[id];if(!x||!x.emb)return null;const k=id+x.emb.length+x.emb.slice(0,12);if(!VEK.has(id)||VEK.get(id)[0]!==k)VEK.set(id,[k,AZ.vektorCoz(x.emb)]);return VEK.get(id)[1]}
+/* aynı parça dolapta var mı? Düz renkli parçalar fotoğrafta birbirine çok benzer; tür ve renk de tutmalı */
+function eslestir(p,kullanilan){
+ let en=null,es=0;
+ for(const[id,x]of Object.entries(D)){
+  if(x.kat!==p.kat||kullanilan.has(id))continue;
+  const v=vek(id);
+  if(v){const b=AZ.benzerlik(p.vektor,v),ok=b>=0.95||(b>=0.9&&x.renk===p.renk);if(ok&&b>es){es=b;en=id}}
+  else if(x.renk===p.renk&&String(x.ad).toLocaleLowerCase('tr').includes(p.ad.toLocaleLowerCase('tr'))&&es<0.9){es=0.9;en=id}
+ }
+ return en}
+function parcaAdi(p){const r=renk(p.renk)[1],a=p.ad.toLocaleLowerCase('tr');if(p.renk==='kot'&&/^kot /i.test(p.ad))return p.ad;return (p.renk==='desen'?'Desenli':r)+' '+a}
+const YAGMURLUK=new Set(['Trençkot','Şişme mont','Mont','Bot','Çizme']);
+function rawBlob(r){const c=document.createElement('canvas');c.width=r.width;c.height=r.height;const g=c.getContext('2d'),im=g.createImageData(r.width,r.height),s=r.data,ch=r.channels;
+ for(let i=0,j=0;i<s.length;i+=ch,j+=4){im.data[j]=s[i];im.data[j+1]=s[i+1];im.data[j+2]=s[i+2];im.data[j+3]=255}
+ g.putImageData(im,0,0);return new Promise((ok,no)=>c.toBlob(b=>{c.width=c.height=0;b?ok(b):no(new Error('kesit'))},'image/jpeg',.85))}
+/* fotoğrafın çekildiği gün (EXIF), yoksa dosya tarihi */
+async function fotoTarihi(file){
+ try{const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)throw 0;let o=2;
+  while(o+4<v.byteLength){const m=v.getUint16(o),n=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=x=>v.getUint16(t+x,le),u32=x=>v.getUint32(t+x,le);
+    const oku=(ifd,tag)=>{const k=u16(ifd);for(let i=0;i<k;i++){const e=ifd+2+i*12;if(u16(e)===tag)return [u16(e+2),u32(e+4),u32(e+8),e+8]}return null};
+    const yazi=e=>{let s='';const b=e[1]>4?e[2]:e[3];for(let i=0;i<e[1]-1;i++)s+=String.fromCharCode(v.getUint8(t+b+i));return s};
+    const ifd0=u32(4),ex=oku(ifd0,0x8769);let d=ex?oku(ex[2],0x9003):null;if(!d)d=oku(ifd0,0x0132);
+    if(d){const m2=yazi(d).match(/^(\d{4}):(\d{2}):(\d{2})/);if(m2)return {gun:`${m2[1]}-${m2[2]}-${m2[3]}`,exif:true}}break}
+   if((m&0xFF00)!==0xFF00)break;o+=2+n}}catch(e){}
+ return {gun:file.lastModified?iso(new Date(file.lastModified)):today(),exif:false}}
+async function modelHazirla(){
+ if(!AZ)AZ=await import('./analiz.js');
+ if(AZ.hazirMi())return;
+ analiz.durum=`Kıyafet tanıma modeli indiriliyor (ilk seferde bir kez, yaklaşık ${MODEL_MB} MB)…`;render();
+ await AZ.hazirla((oran)=>{const y=Math.round(oran*100);if(y!==analiz.yuzde){analiz.yuzde=y;analiz.durum=`Kıyafet tanıma modeli indiriliyor: %${y} (ilk seferde bir kez, yaklaşık ${MODEL_MB} MB)`;render()}});
+}
+async function fotoCozumle(file){
+ const k=await kaynak(file);let foto,img;
+ try{const o=Math.min(1,1024/Math.max(k.w,k.h)),c=document.createElement('canvas');c.width=Math.round(k.w*o);c.height=Math.round(k.h*o);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(k.el,0,0,c.width,c.height);
+  img=AZ.resim(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);c.width=c.height=0;foto=await tuvale(k,900)}
+ finally{k.kapat()}
+ const r=await AZ.cozumle(img,d=>{analiz.durum=d+'…';render()});
+ return {parcalar:r.parcalar,foto}}
+/* parçaları dolaba yaz, o günü "giydim" olarak kaydet */
+/* parçaları dolaba yaz. Tek fotoğrafta o gün "giydim" olur; toplu seçimde kombin olarak saklanır, çekildiği gün belliyse ve boşsa giydiklerine de yazılır */
+async function kombinYaz(parcalar,gun,foto,toplu){
+ const ids=[];let yeni=0;
+ for(const p of parcalar){
+  if(p.cikar)continue;
+  if(p.es&&D[p.es]){if(!ids.includes(p.es))ids.push(p.es);if(!D[p.es].emb)D[p.es]={...D[p.es],emb:AZ.vektorKodla(p.vektor)};continue}
+  let f=null;try{f=await fotoKoy(await rawBlob(p.kesit))}catch(e){}
+  const id=yeniId();
+  D[id]={ad:parcaAdi(p).slice(0,40),kat:p.kat,renk:p.renk,sicak:p.sicak,stil:p.stil,yagmur:YAGMURLUK.has(p.ad)&&['dis','ayak'].includes(p.kat),foto:f,zaman:Date.now(),kontrol:!!toplu,emb:AZ.vektorKodla(p.vektor),tur:p.ad};
+  ids.push(id);yeni++}
+ if(!ids.length)return {ids,yeni,giydim:false};
+ let fid=null;try{fid=await fotoKoy(foto)}catch(e){}
+ let giydim=false;
+ if(toplu){
+  K[yeniId()]={ad:gun?kisa(gun)+' kombini':'Fotoğraftan kombin',parcalar:ids,foto:fid,zaman:Date.now()};
+  if(gun&&!G[gun]){G[gun]={parcalar:ids,foto:fid,zaman:Date.now()};giydim=true}}
+ else{const eski=G[gun];if(eski&&eski.foto&&eski.foto!==fid&&!Object.values(K).some(k=>k.foto===eski.foto))await fotoSil(eski.foto);G[gun]={parcalar:ids,foto:fid,zaman:Date.now()};giydim=true}
+ kaydet();return {ids,yeni,giydim}}
+async function kombinFoto(files,gunZorla){
+ if(analiz||!files.length)return;
+ let kilitEkran=null;try{kilitEkran=await navigator.wakeLock?.request('screen')}catch(e){}
+ analiz={i:0,n:files.length,durum:'Hazırlanıyor…',dur:false,eklenen:0,giyilen:0,gunlu:0,hata:0};analizSonuc='';render();
+ try{await modelHazirla()}
+ catch(e){analiz=null;try{kilitEkran?.release()}catch(er){}analizSonuc='Kıyafet tanıma modeli indirilemedi. İnternet bağlantını kontrol edip yeniden dene.';render();return}
+ if(files.length===1){
+  const f=files[0];analiz.i=1;
+  try{const r=await fotoCozumle(f),gun=gunZorla||(await fotoTarihi(f)).gun;analiz=null;try{kilitEkran?.release()}catch(er){}render();
+   if(!r.parcalar.length){analizSonuc='Bu fotoğrafta kıyafet bulamadım. Boydan, kıyafetlerin net göründüğü bir fotoğraf dene.';render();return}
+   incele(r,gun)}
+  catch(e){analiz=null;try{kilitEkran?.release()}catch(er){}analizSonuc='Bu fotoğraf incelenemedi. Başka bir fotoğraf dene.';render()}
+  return}
+ for(const f of files){
+  if(analiz.dur)break;analiz.i++;render();
+  try{const r=await fotoCozumle(f),t=await fotoTarihi(f),kul=new Set();
+   for(const p of r.parcalar){p.es=eslestir(p,kul);if(p.es)kul.add(p.es)}
+   const s=await kombinYaz(r.parcalar,t.exif?t.gun:'',r.foto,true);analiz.eklenen+=s.yeni;if(s.ids.length){analiz.giyilen++;if(s.giydim)analiz.gunlu++}else analiz.hata++}
+  catch(e){analiz.hata++}
+ }
+ try{kilitEkran?.release()}catch(e){}
+ const a=analiz,kalan=a.n-a.giyilen-a.hata;analiz=null;filtre=a.eklenen?'kontrol':'hepsi';
+ analizSonuc=`${a.giyilen} kombin fotoğrafı işlendi, ${a.eklenen} yeni parça dolaba eklendi. Kombinler Kombinlerim'e kaydedildi`+(a.gunlu?`, çekildiği gün belli olan ${a.gunlu} tanesi o günün giydiklerine de yazıldı.`:'.')+(a.hata?` ${a.hata} fotoğrafta kıyafet bulamadım.`:'')+(kalan>0?` ${kalan} fotoğrafa sıra gelmedi.`:'')+(a.eklenen?' Yanlış tanınan olursa parçaya dokunup düzeltebilirsin.':'');
+ render()}
+function incele(r,gun){
+ const kul=new Set();
+ const L=r.parcalar.map(p=>{const es=eslestir(p,kul);if(es)kul.add(es);return {...p,es,esAday:es,url:null}});
+ const fotoURL=URL.createObjectURL(r.foto);
+ Promise.all(L.map(async p=>{p.url=URL.createObjectURL(await rawBlob(p.kesit))})).then(ciz);
+ function ciz(){
+  $('#dbody').innerHTML=`<h2>Fotoğrafta bulduklarım</h2><img class="kfoto" src="${fotoURL}" alt="Kombin fotoğrafı">
+  <label>Hangi gün giydin<input type="date" id="inc-gun" value="${esc(gun)}"></label>
+  ${L.map((p,i)=>{const e=p.esAday&&D[p.esAday];return `<div class="inc${p.cikar?' cikti':''}">${p.url?`<img src="${p.url}" alt="">`:'<span class="spin"></span>'}<div class="sag">
+   <div class="row between"><strong>${esc(p.es?D[p.es].ad:parcaAdi(p))}</strong><span class="mute">${esc(KAT[p.kat])}</span></div>
+   ${p.cikar?'':e?`<label class="esle check"><input type="checkbox" data-i="${i}" data-f="es" ${p.es?'checked':''}>${gorsel({...e,id:p.esAday})} Dolabımdaki “${esc(e.ad)}” ile aynı</label>`:'<span class="mute">Yeni parça olarak eklenecek</span>'}
+   ${p.cikar||p.es?'':`<div class="secim">${p.secenek.map(o=>`<button type="button" data-i="${i}" data-f="tur" data-v="${esc(o.ad)}" aria-pressed="${o.ad===p.ad}">${esc(o.ad)}</button>`).join('')}</div>
+   <select data-i="${i}" data-f="renk" aria-label="Renk">${RENK.map(c=>`<option value="${c[0]}" ${c[0]===p.renk?'selected':''}>${c[1]}</option>`).join('')}</select>`}
+   <button type="button" class="mini" data-i="${i}" data-f="cikar" style="align-self:flex-start">${p.cikar?'Geri al':'Bu parça yanlış, çıkar'}</button></div></div>`}).join('')}
+  <div class="row inc-alt"><button class="primary" type="button" data-f="kaydet">Kaydet</button><button type="button" data-f="vazgec">Vazgeç</button></div>
+  <div class="mute">Kaydedince yeni parçalar dolabına eklenir, bu kombin de o gün giydiklerine yazılır.</div>`}
+ const temizle=()=>{URL.revokeObjectURL(fotoURL);L.forEach(p=>p.url&&URL.revokeObjectURL(p.url))};
+ ciz();$('#dlg').showModal();
+ const b=$('#dbody');
+ b.oninput=null;
+ b.onchange=e=>{const t=e.target,i=+t.dataset.i,p=L[i];if(t.id==='inc-gun'){if(tarihMi(t.value))gun=t.value;return}if(!p)return;
+  if(t.dataset.f==='es'){p.es=t.checked?p.esAday:null;ciz()}
+  if(t.dataset.f==='renk'){p.renk=t.value;ciz()}};
+ b.onclick=async e=>{const t=e.target.closest('[data-f]');if(!t||t.tagName==='INPUT'||t.tagName==='SELECT')return;const f=t.dataset.f,p=L[+t.dataset.i];
+  if(f==='tur'){const o=p.secenek.find(x=>x.ad===t.dataset.v);if(o){Object.assign(p,{ad:o.ad,kat:o.kat,sicak:o.sicak,stil:o.stil});if(p.esAday&&D[p.esAday]?.kat!==p.kat){p.es=p.esAday=null}}ciz()}
+  else if(f==='cikar'){p.cikar=!p.cikar;ciz()}
+  else if(f==='vazgec'){$('#dlg').close();temizle()}
+  else if(f==='kaydet'){t.disabled=true;const s=await kombinYaz(L,gun,r.foto,false);$('#dlg').close();temizle();render();
+   const ad=tarih(gun);toast(s.ids.length?`${ad} için kaydedildi`+(s.yeni?`, ${s.yeni} yeni parça dolapta`:''):'Hiç parça seçilmedi')}};
+ $('#dlg').addEventListener('close',temizle,{once:true});
 }
 function hazirForm(){
  const var_=new Set(Object.values(D).map(x=>x.ad));
@@ -560,7 +696,7 @@ function gunForm(k){
 /* ---------- yedek ---------- */
 const blobB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
 async function yedekAl(){
- const fotolar={};for(const x of Object.values(D))if(x.foto&&!fotolar[x.foto]){try{const b=await fotoAl(x.foto);if(b)fotolar[x.foto]=await blobB64(b)}catch(e){}}
+ const fotolar={};for(const x of [...Object.values(D),...Object.values(G),...Object.values(K)])if(x&&x.foto&&!fotolar[x.foto]){try{const b=await fotoAl(x.foto);if(b)fotolar[x.foto]=await blobB64(b)}catch(e){}}
  const file=new File([JSON.stringify({uygulama:'ne-giysem',surum:1,tarih:new Date().toISOString(),D,K,G,P,ayar,fotolar})],'ne-giysem-yedek-'+today()+'.json',{type:'application/json'});
  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Ne giysem yedeği'});return}catch(e){if(e&&e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
@@ -591,8 +727,9 @@ document.addEventListener('click',async e=>{
  else if(act==='giydim'){const d=hedefGun(),k=kombinKur(d,olcu(d));yaz('giydim',d,{parcalar:k.parcalar.map(x=>x.id),zaman:Date.now()});toast('Not aldım, iyi günler!')}
  else if(act==='topludur'){if(toplu){toplu.dur=true;render()}}
  else if(act==='kombinsec'){kilit=new Set((K[id]?.parcalar||[]).filter(i=>D[i]));view='bugun';location.hash='bugun';render();scrollTo(0,0)}
- else if(act==='kombinsil'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin?';return}yaz('kombin',id,null)}
- else if(act==='gecmissil')yaz('giydim',id,null);
+ else if(act==='kombinsil'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin?';return}const f=K[id]?.foto;yaz('kombin',id,null);if(f&&!Object.values(G).some(g=>g.foto===f))fotoSil(f)}
+ else if(act==='gecmissil'){const f=G[id]?.foto;yaz('giydim',id,null);if(f&&!Object.values(K).some(k=>k.foto===f))fotoSil(f)}
+ else if(act==='analizdur'){if(analiz){analiz.dur=true;render()}}
  else if(act==='progekle'){yaz('ayar','',{...ayar,program:[...(ayar.program||[]),{gun:1,ad:'',bas:'09:00',bit:'16:00',yer:''}]})}
  else if(act==='progsil'){const p=[...(ayar.program||[])];p.splice(+b.dataset.i,1);yaz('ayar','',{...ayar,program:p})}
  else if(act==='yedekal')yedekAl();
@@ -605,6 +742,7 @@ document.addEventListener('click',async e=>{
  else if(act==='donemekle'){const s=sirali(),k=add(s.length?s[0].start:today(),-ortDongu().v);donemKaydet({id:'p'+Date.now(),start:k,end:add(k,ortSure().v-1)},'En eski kaydın öncesine dönem eklendi, tarihlerini düzenle')}
 });
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.kfoto!=null&&t.files.length){const L=[...t.files],g=t.dataset.gun||'';t.value='';kombinFoto(L,g);return}
  if(t.id==='toplu'&&t.files.length){const L=[...t.files];t.value='';topluEkle(L);return}
  if(t.id==='yedek'&&t.files[0]){const f=t.files[0];t.value='';yedekYukle(f);return}
  if(t.dataset.prog!=null){const i=+t.dataset.prog,f=t.dataset.f,p=[...(ayar.program||[])];p[i]={...p[i],[f]:f==='gun'?+t.value:t.value.trim()};yaz('ayar','',{...ayar,program:p})}
